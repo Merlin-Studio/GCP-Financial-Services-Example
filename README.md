@@ -6,6 +6,8 @@ This is a reference configuration for a GCP Landing Zone foundation for US finte
 
 ✉️ **Questions about this example, or need one shaped for your organization?** Write to [intentarcha@gmail.com](mailto:intentarcha@gmail.com?subject=GCP-Financial-Services-Example) — questions, corrections and requests are all welcome.
 
+🏢 **Want Merlin Studio inside your own Google Cloud?** It can be installed in your organization's own GCP environment. Write to [intentarcha@gmail.com](mailto:intentarcha@gmail.com?subject=Merlin%20Studio%20in%20our%20own%20Google%20Cloud) to arrange it.
+
 # acme-lz3 - Configuration Documentation
 
 > **Generated:** 2026-05-01T06:39:03.602616Z
@@ -52,15 +54,6 @@ This cloud foundation is configured to support:
 
 
 > **Before deploying:** This is an example reference. Replace `<YOUR_ORG_ID>`, `<YOUR_BILLING_ACCOUNT_ID>`, the `acme.com` domain, and the `acme-lz3` project prefix with your own values. See `DEPLOYMENT_GUIDE.md` for the full prerequisite checklist.
-
-## Generate your own version
-
-Everything in this repository came out of Merlin, from one set of answers. To
-get the same landing zone for your own company — your organization, regions
-and compliance — answer Merlin's questions and generate it. Merlin now also builds what runs on it: 25 workload archetypes, four of them shown end to end in [a complete example](https://github.com/Merlin-Studio/GCP-Terraform-Vertex-AI-RAG-GKE-Examples).
-Guest mode, no signup. **[Open Merlin →](https://app.merlin-studio.cloud)**
-
----
 
 ## 1. Organization Structure
 
@@ -493,8 +486,17 @@ Merlin Studio implements the Compiled AI paradigm: LLMs at build time, determini
 
 Article: [Compile-Time AI for GCP Landing Zones](https://medium.com/google-cloud/compile-time-ai-for-gcp-landing-zones-2555560fbd2f).
 
+## Generate your own version
+
+Everything in this repository came out of Merlin, from one set of answers. To
+get the same landing zone for your own company — your organization, regions
+and compliance — answer Merlin's questions and generate it. Merlin now also builds what runs on it: 25 workload archetypes, four of them shown end to end in [a complete example](https://github.com/Merlin-Studio/GCP-Terraform-Vertex-AI-RAG-GKE-Examples).
+Guest mode, no signup. **[Open Merlin →](https://app.merlin-studio.cloud)**
+
 ---
 
 ✉️ Questions or feedback: [intentarcha@gmail.com](mailto:intentarcha@gmail.com?subject=GCP-Financial-Services-Example)
+
+🏢 Merlin Studio can be installed in your own Google Cloud environment — [intentarcha@gmail.com](mailto:intentarcha@gmail.com?subject=Merlin%20Studio%20in%20our%20own%20Google%20Cloud).
 
 ⭐ If this saved you time, a star helps others find it.
