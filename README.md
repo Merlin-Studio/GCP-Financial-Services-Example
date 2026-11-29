@@ -10,7 +10,7 @@ This is a reference configuration for a GCP Landing Zone foundation for US finte
 
 # acme-lz3 - Configuration Documentation
 
-> **Generated:** 2026-05-01T06:39:03.602616Z
+> **Generated:** 2026-11-29T04:33:09.174844Z
 > **Profile:** Standard
 > **Organization:** acme.com
 
@@ -31,7 +31,7 @@ This document describes the Cloud Foundation configuration for **acme.com**. Thi
 | Compliance Frameworks | SOC2, PCI, NIST, SOX |
 
 
-| Organization Policies | 12 enforced |
+| Organization Policies | 13 enforced |
 
 
 | Log Retention | 2555 days |
@@ -53,7 +53,11 @@ This cloud foundation is configured to support:
 
 
 
-> **Before deploying:** This is an example reference. Replace `<YOUR_ORG_ID>`, `<YOUR_BILLING_ACCOUNT_ID>`, the `acme.com` domain, and the `acme-lz3` project prefix with your own values. See `DEPLOYMENT_GUIDE.md` for the full prerequisite checklist.
+
+> **Before deploying:** This is an example reference. Replace `<YOUR_ORG_ID>`, `<YOUR_BILLING_ACCOUNT_ID>` and the `acme.com` domain with your own values. The project prefix is `acme-lz3`: it is in `org-setup/.../defaults.yaml`, in every project id, in the KMS key paths of the project files and in the log sink destination. Project ids are global, so you will need your own prefix: change it on the Resource Hierarchy page and regenerate, rather than editing the files, so every reference changes together. See `DEPLOYMENT_GUIDE.md` for the full prerequisite checklist.
+
+
+---
 
 ## 1. Organization Structure
 
@@ -97,17 +101,21 @@ acme.com (<YOUR_ORG_ID>)
 
 
 
-### 1.2 Bootstrap Projects
+### 1.2 Core Projects
 
 
-| Project Name | Folder | Purpose | APIs |
-|--------------|--------|---------|------|
+The landing-zone stages create these projects; the workload projects come from the project factory.
 
-| `prj-seed-cicd` | Shared Services | Cicd | cloudbuild.googleapis.com, artifactregistry.googleapis.com |
+| Project | Created by | Purpose |
+|---------|------------|---------|
 
-| `prj-seed-logging` | Security | Logging | logging.googleapis.com |
+| `acme-lz3-iac-0` | `0-org-setup` | Automation: stage service accounts, state and output buckets |
 
-| `prj-seed-networking` | Shared Services | Networking | compute.googleapis.com, servicenetworking.googleapis.com |
+| `acme-lz3-log-0` | `0-org-setup` | Central logging: log buckets and the organization sinks |
+
+| `acme-lz3-sec-core-0` | `2-security` | Central Cloud KMS key rings and keys |
+
+| `acme-lz3-net-core-0` | `2-networking` | Shared VPC host for every VPC |
 
 
 
@@ -142,12 +150,30 @@ Configured environments: **Development, Staging, Production, Integration**
 ### 2.3 Service Accounts
 
 
-| Name | Project | Purpose | Roles |
-|------|---------|---------|-------|
+Each stage runs as its own service account, created by `0-org-setup` in the automation project; the read-only twin of each is what `terraform plan` in review pipelines uses.
 
-| `terraform-org-sa` | prj-seed-cicd | Terraform | roles/resourcemanager.projectCreator, roles/resourcemanager.folderAdmin |
+| Name | Project | Purpose |
+|------|---------|---------|
 
-| `cicd-deploy-sa` | prj-seed-cicd | Cicd | roles/clouddeploy.operator, roles/cloudbuild.builds.editor, roles/artifactregistry.writer |
+| `iac-org-ro` | `acme-lz3-iac-0` | IaC service account for org setup (read-only). |
+
+| `iac-org-rw` | `acme-lz3-iac-0` | IaC service account for org setup (read-write). |
+
+| `iac-vpcsc-ro` | `acme-lz3-iac-0` | IaC service account for VPC service controls (read-only). |
+
+| `iac-vpcsc-rw` | `acme-lz3-iac-0` | IaC service account for VPC service controls (read-write). |
+
+| `iac-networking-ro` | `acme-lz3-iac-0` | IaC service account for networking (read-only). |
+
+| `iac-networking-rw` | `acme-lz3-iac-0` | IaC service account for networking (read-write). |
+
+| `iac-security-ro` | `acme-lz3-iac-0` | IaC service account for security (read-only). |
+
+| `iac-security-rw` | `acme-lz3-iac-0` | IaC service account for security (read-write). |
+
+| `iac-pf-ro` | `acme-lz3-iac-0` | IaC service account for project factory (read-only). |
+
+| `iac-pf-rw` | `acme-lz3-iac-0` | IaC service account for project factory (read-write). |
 
 
 
@@ -161,15 +187,19 @@ Configured environments: **Development, Staging, Production, Integration**
 |-----------|-------|
 | Architecture Type | Shared VPC |
 
+
+| Firewall | The 4 baseline firewall rules are written as VPC firewall rules (`networking/.../vpcs/<vpc>/firewall-rules/baseline.yaml`); a rule that names no VPC applies to every VPC. The Networking page chose a hierarchical (folder) firewall policy, which this bundle does not generate: in a policy, a deny is final, so the baseline's lowest-priority deny rule would block everything beneath it, and policies cannot target network tags. Move rules into a policy by hand once their order is reviewed. |
+
+
 ### 3.2 VPC Networks
 
 
 | VPC Name | Project | Routing Mode | Purpose |
 |----------|---------|--------------|---------|
 
-| `vpc-shared-prod` | prj-network-prod | GLOBAL | Production |
+| `vpc-shared-prod` | `acme-lz3-net-core-0` | GLOBAL | Production |
 
-| `vpc-shared-dev` | prj-network-dev | GLOBAL | Non Production |
+| `vpc-shared-dev` | `acme-lz3-net-core-0` | GLOBAL | Non Production |
 
 
 
@@ -183,9 +213,25 @@ Configured environments: **Development, Staging, Production, Integration**
 
 | `sb-dev-us-central1` | vpc-shared-dev | us-central1 | `10.1.0.0/20` | Yes |
 
+| `sb-stg-us-central1` | vpc-shared-dev | us-central1 | `10.9.0.0/20` | Yes |
+
+| `sb-int-us-central1` | vpc-shared-prod | us-central1 | `10.8.0.0/20` | Yes |
+
 | `sb-prod-us-east4` | vpc-shared-prod | us-east4 | `10.128.0.0/20` | Yes |
 
 | `sb-dev-us-east4` | vpc-shared-dev | us-east4 | `10.129.0.0/20` | Yes |
+
+| `sb-stg-us-east4` | vpc-shared-dev | us-east4 | `10.137.0.0/20` | Yes |
+
+| `sb-int-us-east4` | vpc-shared-prod | us-east4 | `10.136.0.0/20` | Yes |
+
+| `sb-psc-shared-prod-us-central1` | vpc-shared-prod | us-central1 | `10.60.0.0/24` | No |
+
+| `sb-psc-shared-prod-us-east4` | vpc-shared-prod | us-east4 | `10.60.1.0/24` | No |
+
+| `sb-psc-shared-dev-us-central1` | vpc-shared-dev | us-central1 | `10.60.2.0/24` | No |
+
+| `sb-psc-shared-dev-us-east4` | vpc-shared-dev | us-east4 | `10.60.3.0/24` | No |
 
 
 
@@ -197,10 +243,7 @@ Configured environments: **Development, Staging, Production, Integration**
 
 | Attribute | Value |
 |-----------|-------|
-| Connectivity Type | Partner Interconnect |
-
-| VPN Type | HA VPN |
-| Routing | Dynamic |
+| Connectivity Type | Partner Interconnect (declared, **not generated**: this bundle builds no link, no VLAN attachment and no hybrid DNS for it. Build the link yourself; the on-premises ranges below are recorded only) |
 
 
 
@@ -232,34 +275,36 @@ Configured environments: **Development, Staging, Production, Integration**
 ### 5.1 Organization Policies
 
 
-12 organization policies configured:
+13 organization policies, in `org-setup/.../organization/org-policies/`: the Security page's list and those derived from the IAM answers.
 
-| Constraint | Enforcement | Scope |
-|---|---|---|
+| Constraint | Scope |
+|---|---|
 
-| compute.skipDefaultNetworkCreation | enforce | organization |
+| compute.disableNestedVirtualization | organization |
 
-| compute.requireOsLogin | enforce | organization |
+| compute.disableSerialPortAccess | organization |
 
-| compute.requireShieldedVm | enforce | organization |
+| compute.requireOsLogin | organization |
 
-| compute.disableSerialPortAccess | enforce | organization |
+| compute.requireShieldedVm | organization |
 
-| compute.disableNestedVirtualization | enforce | organization |
+| compute.skipDefaultNetworkCreation | organization |
 
-| compute.vmExternalIpAccess | deny_all | organization |
+| compute.vmExternalIpAccess | organization |
 
-| storage.uniformBucketLevelAccess | enforce | organization |
+| storage.publicAccessPrevention | organization |
 
-| storage.publicAccessPrevention | enforce | organization |
+| storage.uniformBucketLevelAccess | organization |
 
-| sql.restrictPublicIp | enforce | organization |
+| sql.restrictPublicIp | organization |
 
-| iam.disableServiceAccountKeyCreation | enforce | organization |
+| iam.allowedPolicyMemberDomains | organization |
 
-| gcp.resourceLocations | allow_list | organization |
+| iam.disableServiceAccountKeyCreation | organization |
 
-| iam.allowedPolicyMemberDomains | allow_list | organization |
+| iam.disableServiceAccountKeyUpload | organization |
+
+| gcp.resourceLocations | organization |
 
 
 
@@ -279,7 +324,7 @@ Configured environments: **Development, Staging, Production, Integration**
 | Bucket Name | Retention (Days) | Locked |
 |-------------|-----------------|--------|
 
-| audit-logs | 365 | No |
+| audit-logs | 2555 | No |
 
 
 
@@ -288,13 +333,29 @@ Configured environments: **Development, Staging, Production, Integration**
 
 | Setting | Value |
 |---------|-------|
-| Logging Project | prj-seed-logging |
+| Logging Project | `acme-lz3-log-0` (created by `0-org-setup`) |
 
 | Aggregated Sinks | 1 configured |
 
 
 
 ---
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -318,7 +379,7 @@ Configured environments: **Development, Staging, Production, Integration**
 | Aspect | Value |
 |---|---|
 | DR Region | `us-east4` |
-| DR-region subnets | sb-prod-us-east4, sb-dev-us-east4 |
+| DR-region subnets | sb-prod-us-east4, sb-dev-us-east4, sb-stg-us-east4, sb-int-us-east4, sb-psc-shared-prod-us-east4, sb-psc-shared-dev-us-east4 |
 | DR-region KMS keyring | `kr-us-east4` (per-service CMEK keys) |
 | Audit log retention | 7 years (2555 days) |
 
@@ -361,24 +422,31 @@ This wizard generated **FAST factory YAML data files** — structured configurat
 | Output Format | FAST Factory YAML |
 | Framework | Cloud Foundation Fabric (FAST) |
 
-| Stages Generated | 5 |
+| Fabric release | `v60.0.0` (the data files follow this release's stage layout and schemas) |
+
+
+| Stages Generated | 7 |
 
 
 
 ### FAST Stages Overview
 
-| Stage | Directory | Description |
-|-------|-----------|-------------|
+| Order | Stage | Bundle directory | FAST stage | Description |
+|-------|-------|------------------|------------|-------------|
 
-| Organization Setup | `org-setup/` | Folders, IAM bindings, org policies, tags, billing |
+| 1 | Organization Setup | `org-setup/` | `fast/stages/0-org-setup/` | Folders, IAM bindings, org policies, tags, billing, automation project |
 
-| Networking | `networking/` | VPC networks, subnets, firewall rules, DNS, VPNs |
+| 2 | VPC Service Controls | `vpcsc/` | `fast/stages/1-vpcsc/` | Service perimeter, access levels, ingress/egress policies |
 
-| Security | `security/` | KMS keyrings, security projects, SCC |
+| 3 | Networking | `networking/` | `fast/stages/2-networking/` | Shared VPC host project, VPC networks, subnets, Cloud Routers and Cloud NAT; firewall rules, DNS zones and Cloud VPN only where they were configured |
 
-| Project Factory | `project-factory/` | Workload projects (GKE, data, apps, compute, ops) |
+| 4 | Security | `security/` | `fast/stages/2-security/` | KMS keyrings, security projects, SCC |
 
-| VPC Service Controls | `vpcsc/` | Service perimeters, access levels, ingress/egress policies |
+| 5 | Project Factory | `project-factory/` | `fast/stages/2-project-factory/` | Workload projects (GKE, data, apps, compute, ops) and budgets |
+
+| 6 | Security Edge (Cloud Armor, Binary Authorization) | `2-security-edge/` | `fast/stages/2-security-edge/` | Web application firewall policies from the Security page, created in every project that can host a backend service and the Binary Authorization policy and attestor of each app and gke project, where image verification is enforced. Run fast-links.sh in the new directory first: 0-org-setup wrote its provider file |
+
+| 7 | Networking Endpoints (Private Service Connect) | `2-networking-endpoints/` | `fast/stages/2-networking-endpoints/` | Private Service Connect endpoints and private DNS for the Model Armor regional API, in every workload network and region Model Armor serves. Needs only 2-networking; run fast-links.sh in the new directory first |
 
 
 
@@ -388,44 +456,55 @@ This wizard generated **FAST factory YAML data files** — structured configurat
 
 - [Cloud Foundation Fabric](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric) repository cloned
 - GCP Organization with appropriate permissions
-- Terraform >= 1.7 installed
+- Terraform >= 1.12.2 installed (Fabric v60.0.0 stages need 1.11; the two stages this bundle adds need 1.12.2)
 - A service account or user with Organization Admin privileges
 
 #### Deployment Steps
 
-1. **Clone FAST Fabric** (if not already done):
+1. **Clone Cloud Foundation Fabric at the pinned release** (if not already done):
    ```bash
    git clone https://github.com/GoogleCloudPlatform/cloud-foundation-fabric.git
-   cd cloud-foundation-fabric/fast
+   cd cloud-foundation-fabric
+   git checkout v60.0.0
    ```
 
-2. **Place the generated data files** into the corresponding FAST stage directories:
+2. **Place the generated data files** into the corresponding FAST stage directories.
+   Each `datasets/<name>/` folder **replaces** the folder of the same name in the
+   stage: Fabric ships sample data there, and copying over it would deploy both.
 
 
-   - Copy `org-setup/` contents into the FAST `org-setup/` stage data directory
+   - Replace `fast/stages/0-org-setup/datasets/<name>/` with each `org-setup/datasets/<name>/`
 
-   - Copy `networking/` contents into the FAST `networking/` stage data directory
+   - Replace `fast/stages/1-vpcsc/datasets/<name>/` with each `vpcsc/datasets/<name>/`
 
-   - Copy `security/` contents into the FAST `security/` stage data directory
+   - Replace `fast/stages/2-networking/datasets/<name>/` with each `networking/datasets/<name>/`
 
-   - Copy `project-factory/` contents into the FAST `project-factory/` stage data directory
+   - Replace `fast/stages/2-security/datasets/<name>/` with each `security/datasets/<name>/`
 
-   - Copy `vpcsc/` contents into the FAST `vpcsc/` stage data directory
+   - Replace `fast/stages/2-project-factory/datasets/<name>/` with each `project-factory/datasets/<name>/`
+
+   - Copy `2-security-edge/` to `fast/stages/2-security-edge/` (a complete stage)
+
+   - Copy `2-networking-endpoints/` to `fast/stages/2-networking-endpoints/` (a complete stage)
 
 
 
 3. **Deploy stages in order**:
 
 
-   - **Stage 0**: Organization Setup (`org-setup/`)
+   - **1. Organization Setup** — `fast/stages/0-org-setup/`
 
-   - **Stage 1**: Networking (`networking/`)
+   - **2. VPC Service Controls** — `fast/stages/1-vpcsc/`
 
-   - **Stage 2**: Security (`security/`)
+   - **3. Networking** — `fast/stages/2-networking/`
 
-   - **Stage 3**: Project Factory (`project-factory/`)
+   - **4. Security** — `fast/stages/2-security/`
 
-   - **Stage 4**: VPC Service Controls (`vpcsc/`)
+   - **5. Project Factory** — `fast/stages/2-project-factory/`
+
+   - **6. Security Edge (Cloud Armor, Binary Authorization)** — `fast/stages/2-security-edge/`
+
+   - **7. Networking Endpoints (Private Service Connect)** — `fast/stages/2-networking-endpoints/`
 
 
 
@@ -476,6 +555,7 @@ These tokens ensure that cross-stage dependencies are resolved automatically by 
 | Role | Email |
 |------|-------|
 | Primary Contact | intentarcha@gmail.com |
+
 
 
 ---

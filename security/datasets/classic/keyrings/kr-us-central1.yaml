@@ -24,112 +24,71 @@
 #   - [ ] Review protection level: SOFTWARE
 
 location: us-central1
+project_id: $project_ids:sec-core-0
 keys:
   artifactregistry:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: artifactregistry
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   bigquery:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: bigquery
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   cloudfunctions:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: cloudfunctions
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   cloudrun:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: cloudrun
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   cloudsql:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: cloudsql
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   compute:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: compute
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   dataflow:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: dataflow
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
-  firestore:
-    rotation_period: 31536000s
-    labels:
-      purpose: cmek
-      service: firestore
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   gke:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: gke
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   logging:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: logging
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   pubsub:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: pubsub
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
   storage:
     rotation_period: 31536000s
     labels:
       purpose: cmek
       service: storage
-      managed-by: architex
-    iam:
-      roles/cloudkms.cryptoKeyEncrypterDecrypter:
-      - $iam_principals:gcp-security-admins
+      managed-by: merlin
