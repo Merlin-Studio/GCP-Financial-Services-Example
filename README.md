@@ -10,7 +10,7 @@ This is a reference configuration for a GCP Landing Zone foundation for US finte
 
 # acme-lz3 - Configuration Documentation
 
-> **Generated:** 2026-11-29T04:33:09.174844Z
+> **Generated:** 2026-12-01T04:27:07.404857Z
 > **Profile:** Standard
 > **Organization:** acme.com
 
@@ -262,7 +262,7 @@ Each stage runs as its own service account, created by `0-org-setup` in the auto
 
 | Setting | Value |
 |---------|-------|
-| Inbound Forwarding | Enabled |
+| Inbound Forwarding | Enabled (declared, **not generated**: no DNS policy or forwarding zone is built) |
 
 
 
